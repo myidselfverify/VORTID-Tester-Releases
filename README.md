@@ -1,8 +1,8 @@
 # VORTID Identity Platform
 
-**Tester release 1.1.0-beta.1 · Linux x86-64 · Docker Compose**
+**Tester release 1.1.0-beta.2 · Linux x86-64 · Docker Compose**
 
-[Download the Docker bundle and checksum](https://github.com/myidselfverify/VORTID-Tester-Releases/releases/tag/v1.1.0-beta.1) · [Testing checklist](TESTING.md) · [Report an issue](https://github.com/myidselfverify/VORTID-Tester-Releases/issues/new/choose)
+[Download the Docker bundle and checksum](https://github.com/myidselfverify/VORTID-Tester-Releases/releases/tag/v1.1.0-beta.2) · [Testing checklist](TESTING.md) · [Report an issue](https://github.com/myidselfverify/VORTID-Tester-Releases/issues/new/choose)
 
 Use an isolated test host with synthetic data and sandbox integrations. This preview runs the application, HTTPS gateway, Keycloak, PostgreSQL, OpenLDAP, remote account worker and Windows permissions worker. An eighth image handles setup and verification. The release includes all eight images. The GitHub source-code ZIP contains the guides alone.
 
@@ -13,7 +13,7 @@ Allow 8 GB RAM and 20 GB free disk space for a small test. Plan additional space
 1. Download the two assets ending in `.tar.gz` and `.tar.gz.sha256` into a private directory. Open a terminal there. Verify the checksum **before** extracting. Stop if verification fails.
 
 ```bash
-bundle=VORTID-Identity-Platform-1.1.0-beta.1-linux-amd64
+bundle=VORTID-Identity-Platform-1.1.0-beta.2-linux-amd64
 sha256sum -c "$bundle.tar.gz.sha256" && tar -xzf "$bundle.tar.gz"
 cd "$bundle"
 docker compose version
@@ -37,7 +37,7 @@ Run commands in the active release directory. `./vortid.sh stop` keeps the data 
 
 ## Update without resetting data
 
-Use a maintenance window. Check the next release notes for supported starting versions. Keep the old release, Docker images, configuration and volumes. Never extract over the active directory or run `docker compose down -v` or a volume prune.
+For an existing 1.1.0-beta.1 installation, use the procedure below to move to 1.1.0-beta.2. Use a maintenance window. Check the next release notes for supported starting versions. Keep the old release, Docker images, configuration and volumes. Never extract over the active directory or run `docker compose down -v` or a volume prune.
 
 1. Record a test user, application and request to compare later. Stop writes. Run `./vortid.sh stop` and take a consistent, encrypted backup of the entire installation directory including hidden files, plus the four Docker volumes for PostgreSQL, LDAP data, LDAP configuration and account receipts. Protect the encryption keys separately. Verify the backup, then run `./vortid.sh up` and `./vortid.sh verify` in the current directory.
 2. Allow free space for a second copy of all data and the new images. Verify and extract the **new** release into a separate directory on the same Docker host. Change into that fresh directory. Leave the previous installation running. Replace the sample path with its absolute path.
