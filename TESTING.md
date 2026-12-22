@@ -1,4 +1,4 @@
-# Test VORTID Identity Platform 1.1.0-beta.1
+# Test VORTID Identity Platform 1.1.0-beta.2
 
 Use an isolated test environment. Test actions can change accounts, send messages and create external records. Use only disposable users and systems you control.
 
