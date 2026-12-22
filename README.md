@@ -1,54 +1,100 @@
-# VORTID Identity Platform
+# VORTID Identity Platform · Tester guide
 
-**Tester release 1.1.0-beta.2 · Linux x86-64 · Docker Compose**
+**1.1.0-beta.3** · Linux x86-64 · Docker Compose
 
-[Download the Docker bundle and checksum](https://github.com/myidselfverify/VORTID-Tester-Releases/releases/tag/v1.1.0-beta.2) · [Testing checklist](TESTING.md) · [Report an issue](https://github.com/myidselfverify/VORTID-Tester-Releases/issues/new/choose)
+[Download beta 3](https://github.com/myidselfverify/VORTID-Tester-Releases/releases/tag/v1.1.0-beta.3) · [Test checklist](TESTING.md) · [Report a bug](https://github.com/myidselfverify/VORTID-Tester-Releases/issues/new/choose)
 
-Use an isolated test host with synthetic data and sandbox integrations. This preview runs the application, HTTPS gateway, Keycloak, PostgreSQL, OpenLDAP, remote account worker and Windows permissions worker. An eighth image handles setup and verification. The release includes all eight images. The GitHub source-code ZIP contains the guides alone.
+Choose **one** installation path. If your team already runs beta 2, [upgrade the existing environment](#upgrade-from-beta-2) to keep its data. For an empty test host, [install a new environment](#install-a-new-environment). If you only need to test the browser interface, ask your test coordinator for the test URL and your own sign-in details.
+
+This build adds icon tiles across the workspaces, policy and report libraries, and both single sign-on selectors. It also updates the names shown for Vortid services. Use an isolated lab with synthetic identities and sandbox integrations. Changes to connected systems and outgoing messages can be real.
+
+## Before you start
+
+- Use a Linux x86-64 Docker host with Docker Engine, Docker Compose v2.24 or later, Bash, tar, gzip, sha256sum and flock. The download commands use curl. Allow 8 GB of RAM and at least 20 GB of free disk for a small test. Reserve extra space for backups, images and a full copy of your test data before upgrading.
+- Use a Docker-enabled operator account on the host. Keep its private installation directory and the Docker volumes on persistent storage.
+- For a new installation, choose a stable DNS name or IPv4 address reachable from the test browser and the containers. Allow TCP 18443 only from the test network. Use a DNS name for passkey testing. The installer rejects localhost and 127.0.0.1.
+- The archive includes all eight Docker images. The automatic GitHub source archives contain only the documentation and issue template. No production users, passwords, certificates from the live installation or connected services are supplied.
+
+## Download and verify
+
+Run these commands in Bash on the Docker host. They create a private download folder and extract a new, versioned directory. If any check fails, stop here. Leave existing release directories intact.
+
+```bash
+(
+  set -eu
+  umask 077
+  mkdir -p "$HOME/vortid-test"
+  cd "$HOME/vortid-test"
+  name=VORTID-Identity-Platform-1.1.0-beta.3-linux-amd64
+  url=https://github.com/myidselfverify/VORTID-Tester-Releases/releases/download/v1.1.0-beta.3
+  test "$(uname -m)" = x86_64
+  docker info >/dev/null
+  docker compose version
+  test ! -e "$name"
+  curl -fLO "$url/$name.tar.gz.sha256"
+  curl -fLO "$url/$name.tar.gz"
+  sha256sum -c "$name.tar.gz.sha256"
+  tar -xzf "$name.tar.gz"
+  cd "$name"
+  sha256sum -c --quiet SHA256SUMS
+  echo "Ready to install or upgrade"
+)
+```
+
+If you download in a browser, place the two files ending in `.tar.gz` and `.tar.gz.sha256` in `$HOME/vortid-test` and omit the two curl commands. Check the bundle hash against the one on the release page.
 
 ## Install a new environment
 
-Allow 8 GB RAM and 20 GB free disk space for a small test. Plan additional space for backups and upgrades. Install Docker Engine with Docker Compose v2.24 or later, Bash, tar, gzip, sha256sum and flock. Use a Docker-enabled operator account. Restrict inbound TCP 18443 to your test network. Choose a stable DNS name or reachable IPv4 address for this host. It must work from both your browser and Docker containers, including on the published port.
-
-1. Download the two assets ending in `.tar.gz` and `.tar.gz.sha256` into a private directory. Open a terminal there. Verify the checksum **before** extracting. Stop if verification fails.
+1. Complete [Download and verify](#download-and-verify). Replace `identity.example.test` with the DNS name of your Docker host. Keep the host, port and project name stable. Each independent installation needs its own private directory, unused port and unique project name.
 
 ```bash
-bundle=VORTID-Identity-Platform-1.1.0-beta.2-linux-amd64
-sha256sum -c "$bundle.tar.gz.sha256" && tar -xzf "$bundle.tar.gz"
-cd "$bundle"
-docker compose version
-```
-
-2. Replace `identity.example.test` with your actual hostname. Keep this hostname, port and project name stable. For a second independent environment use another directory, unique project name and unused port.
-
-```bash
-./vortid.sh up --host identity.example.test --port 18443 --project vortidqa
-./vortid.sh status
+cd "$HOME/vortid-test/VORTID-Identity-Platform-1.1.0-beta.3-linux-amd64" &&
+./vortid.sh up --host identity.example.test --port 18443 --project vortidqa &&
+./vortid.sh status &&
 ./vortid.sh verify
 ```
 
-3. Wait for a successful health check. Transfer **only** the public CA certificate `.state/ca.crt` over a trusted channel and trust it in your dedicated test browser. Open `https://identity.example.test:18443` using the hostname you chose. Check the certificate and hostname before signing in.
-4. Sign in as **vadmin** with the unique temporary password from `.state/initial-admin-password` on the Docker host. Read it in a private terminal. Choose a new password when prompted. Confirm you can sign in again, then remove the temporary password file. Set up a passkey or authenticator app and test it before requiring MFA for anyone else.
-5. Configure your own test services. Start with System Administration, then open Applications & services. Each installation starts with one administrator and its own keys. External directories, mail, SMS and relying parties require separate test accounts.
+2. Wait for verification to succeed. The first start may take several minutes. Expect seven running services. The eighth image handles setup and verification.
+3. Transfer only `.state/ca.crt` through a trusted channel to your dedicated test browser. Trust this installation's public CA certificate there. Open the HTTPS address printed by the installer, for example `https://identity.example.test:18443`. Resolve any certificate or hostname warning before signing in.
+4. Sign in as **vadmin**. Read the unique temporary password from `.state/initial-admin-password` in a private terminal on the host. Change it when prompted. Enroll a passkey or authenticator app, confirm you can sign in again, then remove the temporary password file. Never share this password with testers. Give each tester an individual account.
+5. Open **Administration → System Administration** to set up sandbox email, MFA, alert contacts and logging. Connect only test applications and directories. SMS requires an enabled Twilio configuration. Keep a working administrator session available while testing authentication changes.
 
-## Run and troubleshoot
+## Upgrade from beta 2
 
-Run commands in the active release directory. `./vortid.sh stop` keeps the data and `./vortid.sh up` resumes it. Check `./vortid.sh status` and `./vortid.sh verify` after a restart. Review `./vortid.sh logs` privately if a service fails. For a sign-in redirect or TLS error check DNS from the host and containers, clock synchronization, firewall rules and trust in the installation CA. For an interrupted first install correct the issue and rerun `up` in the same directory.
+Use this path for **1.1.0-beta.2 → 1.1.0-beta.3** on the same Docker host. If you still have beta 1, follow the [beta 2 upgrade guide](https://github.com/myidselfverify/VORTID-Tester-Releases/blob/v1.1.0-beta.2/README.md) first. Schedule downtime and ask testers to pause changes.
 
-## Update without resetting data
-
-For an existing 1.1.0-beta.1 installation, use the procedure below to move to 1.1.0-beta.2. Use a maintenance window. Check the next release notes for supported starting versions. Keep the old release, Docker images, configuration and volumes. Never extract over the active directory or run `docker compose down -v` or a volume prune.
-
-1. Record a test user, application and request to compare later. Stop writes. Run `./vortid.sh stop` and take a consistent, encrypted backup of the entire installation directory including hidden files, plus the four Docker volumes for PostgreSQL, LDAP data, LDAP configuration and account receipts. Protect the encryption keys separately. Verify the backup, then run `./vortid.sh up` and `./vortid.sh verify` in the current directory.
-2. Allow free space for a second copy of all data and the new images. Verify and extract the **new** release into a separate directory on the same Docker host. Change into that fresh directory. Leave the previous installation running. Replace the sample path with its absolute path.
+1. Record a synthetic user, an application and a request to check afterward. In the existing installation directory, run `./vortid.sh verify` and record the absolute directory with `pwd -P`. Run `./vortid.sh stop`.
+2. Back up the **entire old directory**, including hidden files, and all four attached volumes for the database, directory data, directory configuration and account receipts. Use a protected, encrypted host snapshot or your existing backup procedure. Include any separate storage holding Docker volumes. Verify that you can restore it and protect the keys separately.
+3. From the old directory, run `./vortid.sh up && ./vortid.sh verify`. **Leave beta 2 running** so the upgrade can identify its volumes. Keep users off the system until acceptance.
+4. Complete [Download and verify](#download-and-verify) for beta 3 in a separate directory. Use the same Docker account. Replace the sample path below with the absolute beta 2 directory you recorded. Run the upgrade from the newly extracted beta 3 directory. Do not start a fresh beta 3 instance first.
 
 ```bash
-./upgrade.sh /srv/vortid/previous-release
+previous=/srv/vortid/VORTID-Identity-Platform-1.1.0-beta.2-linux-amd64
+cd "$HOME/vortid-test/VORTID-Identity-Platform-1.1.0-beta.3-linux-amd64" &&
+./upgrade.sh "$previous" &&
+./vortid.sh status &&
 ./vortid.sh verify
 ```
 
-3. The upgrade checks images, stops the previous stack, copies and verifies the state and four volumes, and starts the new release with the same address and project. Keep the terminal open. Confirm the recorded data, administrator sign-in and integrations before resuming testing. Run future commands from the new directory. Retain both directories and their volumes through acceptance.
+5. Keep the terminal open. The script checks the images, stops beta 2, copies and verifies the installation state and four volumes, and starts beta 3 on the same URL and project. Sign in with your **existing account and MFA**. Verify the recorded data, integrations and new workspace tiles before resuming work.
+6. Use the **beta 3 directory** for future commands. Retain the old directory, images, backup and volumes for rollback. Never extract over a running installation, delete hidden state, run `docker compose down -v` or prune volumes.
 
-**Rollback.** On failure after shutdown the script attempts to restart the previous installation. Read its output and check status before intervening. For a manual rollback after an upgrade, stop the new installation from its directory. Switch to the previous directory and run `./vortid.sh up` followed by `./vortid.sh verify`. This returns to the pre-upgrade data. Later writes remain on the new volumes and are not merged. Keep both copies if recovery needs investigation.
+### Rollback
 
-Never publish the installation folder, credentials, logs, keys, backups or data volumes. [Send sanitized feedback](TESTING.md) with the exact release version.
+If the upgrade fails after shutdown, the script attempts to restart the previous release. Read its output and check which release is active before intervening. To roll back a completed upgrade, pause writes, run `./vortid.sh stop` from beta 3, then run `./vortid.sh up && ./vortid.sh verify` from the original beta 2 directory. Confirm sign-in and the original test data. Changes made after the upgrade remain on the beta 3 volumes and are not merged into beta 2. Preserve both sets if you need help.
+
+## Daily use and troubleshooting
+
+Run these commands from the active release directory.
+
+| Task | Command |
+| --- | --- |
+| Check services | `./vortid.sh status` |
+| Verify the installation | `./vortid.sh verify` |
+| Pause and keep data | `./vortid.sh stop` |
+| Resume | `./vortid.sh up && ./vortid.sh verify` |
+| Inspect recent logs privately | `./vortid.sh logs` |
+
+If the first start is interrupted, fix the reported issue and rerun `./vortid.sh up` from the same directory. For sign-in or redirect problems, check the configured hostname, network access from containers, published port, host clock and browser trust. For checksum failures, download the matching release files again.
+
+Work through the [test checklist](TESTING.md). For ordinary bugs, [open one issue per problem](https://github.com/myidselfverify/VORTID-Tester-Releases/issues/new/choose) with the beta version, browser, steps and expected and actual results. Keep logs, personal information, QR codes, keys, installation files and credentials out of public issues. Report security concerns privately to your test coordinator.

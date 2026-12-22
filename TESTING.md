@@ -1,6 +1,14 @@
-# Test VORTID Identity Platform 1.1.0-beta.2
+# Test VORTID Identity Platform 1.1.0-beta.3
 
 Use an isolated test environment. Test actions can change accounts, send messages and create external records. Use only disposable users and systems you control.
+
+## Start with the beta 3 changes
+
+1. With an administrator account, open People, Applications & services, Access governance, Operations, Insights and Administration. Check the icons, titles, descriptions and destinations. Try Tab and Enter, then repeat with a narrow window. Look for clipping, sideways scrolling or missing icons.
+2. Open People Management, Organization and Roles & eligibility from People. Check the policy and report libraries. Under Add application, confirm all four single sign-on choices are visible. Compare with the separate single sign-on screen.
+3. Repeat with an account that has fewer permissions. Its tiles should follow the access granted to that account. Report missing or unexpected options with the account role and screen name.
+4. Check that the console uses Vortid service names consistently in System Administration, status messages and request details.
+5. If you upgraded, confirm the original URL, users, applications, MFA and request history. Check the same records after a stop and restart.
 
 ## Smoke test
 
